@@ -1,6 +1,5 @@
 from PySide6.QtWidgets import *
-from PySide6.QtGui import QFontDatabase, QFont
-
+from PySide6.QtGui import Qt
 
 class DefaultScreen(QWidget):
     def __init__(self):
@@ -32,6 +31,7 @@ class DefaultScreen(QWidget):
         sidebar.setFixedWidth(220)
         sidebar.setStyleSheet("""
             #sidebar {
+                border: none;
                 border-right: 1px solid #26262a;
             }
         """)
@@ -89,11 +89,7 @@ class HomeScreen(QWidget):
         self.attacks_today_card = self.create_card("Attacks today", "0")
         self.unique_ips_card = self.create_card("Unique IPs", "0")
         self.active_services_card = self.create_card("Active services", "0")
-
-        self.table = QTableWidget()
-        self.table.setColumnCount(4)
-        self.table.setHorizontalHeaderLabels(("TIME", "IP", "Service", "Attempt"))
-        self.table.setShowGrid(False)
+        self.table = EventTable()
 
         grid.addWidget(label, 0, 0, 1, 2)
         grid.addLayout(status_layout, 0, 0, 1, 3)
@@ -130,6 +126,99 @@ class HomeScreen(QWidget):
         layout.addWidget(value_label)
 
         return frame
+
+class EventTable(QFrame):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 16, 20, 16)
+
+        self.setObjectName("eventtable")
+
+        self.setStyleSheet("""
+            #eventtable {
+                background-color: #141416;
+                border: 1px solid #26262a;
+                border-radius: 12px;                
+            }
+        """)
+
+        label = QLabel("Latest events")
+        label.setStyleSheet("""
+            QLabel {
+                font-size: 16px;
+                font-weight: 600;
+            }
+        """)
+
+        self.table = QTableWidget()
+        self.table.setColumnCount(4)
+        self.table.setHorizontalHeaderLabels(("Time", "IP", "Service", "Attempt"))
+        self.table.setShowGrid(False)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        self.table.setRowCount(8)
+        self.table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.table.verticalHeader().hide()
+        self.table.setStyleSheet("""
+            QTableWidget {
+                background-color: transparent;
+                border: none;
+                outline: none;
+            }
+            
+            QTableWidget::item {
+                padding: 0px 8px;
+                border-bottom: 1px solid #26262a;
+            }
+            
+            QScrollBar:vertical {
+                background-color: transparent;
+                width: 10px;
+                margin: 0px;
+            }
+            
+            QScrollBar::handle:vertical {
+                background: #3a3a40;
+                border-radius: 5px;
+                min-height: 30px;
+            }
+            
+            QScrollBar::handle:vertical:hover {
+                background: #55555c;
+            }
+            
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+                height: 0px;
+            }
+        """)
+
+        header = self.table.horizontalHeader()
+        header.setStyleSheet("""
+            QHeaderView {
+                background-color: #141416;
+            }
+            
+            QHeaderView::section {
+                background-color: transparent;
+                color: #9a9aa0;
+                border: none;
+                border-bottom: 1px solid #26262a;
+                border-top: 1px solid #26262a;
+                padding: 8px;
+                font-weight: 600;
+            }          
+        """)
+        header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+
+        self.table.setItem(0, 0, QTableWidgetItem("13:23:02"))
+        self.table.setItem(0, 1, QTableWidgetItem("203.0.133.23"))
+        self.table.setItem(0, 2, QTableWidgetItem("http"))
+        self.table.setItem(0, 3, QTableWidgetItem("GET /.env"))
+
+        layout.addWidget(label)
+        layout.addWidget(self.table)
 
 class LiveLogsScreen(QWidget):
     def __init__(self):
