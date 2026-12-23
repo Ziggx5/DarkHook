@@ -1,9 +1,13 @@
 from PySide6.QtWidgets import *
 from PySide6.QtGui import Qt
+from python_modules.database_manipulation import connect_db, add_event
+from python_modules.fake_http import run_server
 
 class DefaultScreen(QWidget):
     def __init__(self):
         super().__init__()
+
+        #run_server()
 
         self.setObjectName("defaultscreen")
         self.setStyleSheet("""
