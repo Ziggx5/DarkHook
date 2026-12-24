@@ -1,9 +1,10 @@
 from PySide6.QtWidgets import *
-from PySide6.QtGui import Qt
+from PySide6.QtGui import Qt, QPixmap
 from python_modules.database_manipulation import connect_db, add_event
 from python_modules.fake_http import run_server
+from python_modules.find_path import get_asset_path
 
-class DefaultScreen(QWidget):
+class DefaultPage(QWidget):
     def __init__(self):
         super().__init__()
 
@@ -25,10 +26,11 @@ class DefaultScreen(QWidget):
         self.setWindowTitle("DarkHook")
 
         self.pages = QStackedWidget()
-        self.pages.addWidget(HomeScreen())
-        self.pages.addWidget(LiveLogsScreen())
-        self.pages.addWidget(AttackersScreen())
-        self.pages.addWidget(SettingsScreen())
+        self.pages.addWidget(HomePage())
+        self.pages.addWidget(LiveLogsPage())
+        self.pages.addWidget(AttackersPage())
+        self.pages.addWidget(ServicesPage())
+        self.pages.addWidget(SettingsPage())
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
@@ -46,12 +48,13 @@ class DefaultScreen(QWidget):
         self.home_button = SideBarButton("Home")
         self.live_logs_button = SideBarButton("Live Logs")
         self.attackers_button = SideBarButton("Attackers")
+        self.services_button = SideBarButton("Services")
         self.settings_button = SideBarButton("Settings")
 
         self.sidebar_buttons = QButtonGroup(self)
         self.sidebar_buttons.setExclusive(True)
 
-        buttons = (self.home_button, self.live_logs_button, self.attackers_button, self.settings_button)
+        buttons = (self.home_button, self.live_logs_button, self.attackers_button,self.services_button, self.settings_button)
 
         for index, button in enumerate(buttons):
             self.sidebar_buttons.addButton(button, index)
@@ -65,12 +68,12 @@ class DefaultScreen(QWidget):
         layout.addWidget(sidebar)
         layout.addWidget(self.pages, 1)
 
-class HomeScreen(QWidget):
+class HomePage(QWidget):
     def __init__(self):
         super().__init__()
+        self.setContentsMargins(10, 10, 10, 10)
 
         grid = QGridLayout(self)
-        grid.setContentsMargins(10, 10, 10, 10)
         grid.setSpacing(15)
 
         label = QLabel("Home")
@@ -224,7 +227,7 @@ class EventTable(QFrame):
         layout.addWidget(label)
         layout.addWidget(self.table)
 
-class LiveLogsScreen(QWidget):
+class LiveLogsPage(QWidget):
     def __init__(self):
         super().__init__()
 
@@ -242,7 +245,7 @@ class LiveLogsScreen(QWidget):
         layout.addWidget(label)
         layout.addStretch()
 
-class AttackersScreen(QWidget):
+class AttackersPage(QWidget):
     def __init__(self):
         super().__init__()
 
@@ -260,7 +263,7 @@ class AttackersScreen(QWidget):
         layout.addWidget(label)
         layout.addStretch()
 
-class SettingsScreen(QWidget):
+class SettingsPage(QWidget):
     def __init__(self):
         super().__init__()
 
@@ -278,6 +281,34 @@ class SettingsScreen(QWidget):
         layout.addWidget(label)
         layout.addStretch()
 
+class ServicesPage(QWidget):
+    def __init__(self):
+        super().__init__()
+
+        layout = QGridLayout(self)
+        layout.setSpacing(15)
+        self.setContentsMargins(10, 10, 10, 10)
+
+        label = QLabel("Services")
+        label.setStyleSheet("""
+            QLabel {
+                font-size: 28px;
+                font-weight: 600;
+            }
+        """)
+
+        self.http_card = ServiceCard("HTTP", "8080", "testbanner")
+        self.ssh_card = ServiceCard("SSH", "2222", "testbanner")
+        self.ftp_card = ServiceCard("FTP", "2121", "testbanner")
+        self.telnet_card = ServiceCard("Telnet", "2323", "testbanner")
+
+        layout.addWidget(label, 0, 0, 1, 4)
+        layout.addWidget(self.http_card, 1, 0)
+        layout.addWidget(self.ssh_card, 1, 1)
+        layout.addWidget(self.ftp_card, 1, 2)
+        layout.addWidget(self.telnet_card, 2, 0)
+        layout.setRowStretch(4, 1)
+
 class SideBarButton(QPushButton):
     def __init__(self, name):
         super().__init__()
@@ -292,6 +323,7 @@ class SideBarButton(QPushButton):
                 border: 1px solid transparent;
                 border-radius: 8px;
                 color: #b4b4b8;
+                font: 14px;
             }
             
             QPushButton:hover {
@@ -304,3 +336,117 @@ class SideBarButton(QPushButton):
                 color: white;
             }
         """)
+
+class ServiceCard(QFrame):
+    def __init__(self, title, port, banner):
+        super().__init__()
+
+        self.setObjectName("service_card")
+        self.setStyleSheet("""
+            #service_card {
+                background-color: #141416;
+                border: 1px solid #26262a;
+                border-radius: 12px;
+            }
+        """)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 16, 20, 16)
+        layout.setSpacing(10)
+
+        title_label = QLabel(title)
+        title_label.setStyleSheet("""
+            QLabel {
+                font-size: 18px;
+                font-weight: 600;
+            }
+        """)
+
+        status_dot = QLabel()
+        status_dot.setPixmap(QPixmap(f"{get_asset_path()}/status_dot_stopped.png").scaled(11, 11, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+
+        status_label = QLabel("Status")
+        status_label.setStyleSheet("color: #9a9aa0;")
+
+        header_layout = QHBoxLayout()
+        header_layout.addWidget(title_label)
+        header_layout.addStretch()
+        header_layout.addWidget(status_dot, alignment=Qt.AlignmentFlag.AlignCenter)
+        header_layout.addWidget(status_label, alignment=Qt.AlignmentFlag.AlignCenter)
+
+        self.port_input = self.create_input("Port", port)
+        self.banner_input = self.create_input("Banner", banner)
+
+        self.connections_today = QLabel("Connections today")
+        self.connections_today.setStyleSheet("""
+            QLabel {
+                color: #9a9aa0;
+            }
+        """)
+        self.last_connection_time = QLabel("Last:")
+        self.last_connection_time.setStyleSheet("""
+            QLabel {
+                color: #9a9aa0;
+            }
+        """)
+
+        stats_layout = QHBoxLayout()
+
+        stats_layout.addWidget(self.connections_today)
+        stats_layout.addStretch()
+        stats_layout.addWidget(self.last_connection_time)
+
+        self.start_button = QPushButton("Start")
+        self.start_button.setStyleSheet("""
+            QPushButton {
+                background-color: #26262a;
+                color: white;
+                border: 1px solid transparent;
+                border-radius: 8px;
+                padding: 10px 14px;
+            }
+            
+            QPushButton:hover {
+                background-color: #303034;
+            }
+            
+            QPushButton:focus {
+                border-color: #b4b4b8;
+            }
+        """)
+
+        layout.addLayout(header_layout)
+        layout.addLayout(self.port_input)
+        layout.addLayout(self.banner_input)
+        layout.addLayout(stats_layout)
+        layout.addWidget(self.start_button)
+
+    def create_input(self, title, value):
+        layout = QVBoxLayout()
+
+        label = QLabel(title)
+        label.setStyleSheet("""
+            QLabel {
+                color: #9a9aa0;
+            }
+        """)
+
+        input_line = QLineEdit(value)
+        input_line.setStyleSheet("""
+            QLineEdit {
+                background-color: #0b0b0c;
+                border: 1px solid #26262a;
+                border-radius: 8px;
+                padding: 8px 10px;
+                color: #e8e8ea;
+            }
+            
+            QLineEdit:focus {
+                border-color: #b4b4b8;
+            }
+        """)
+
+        layout.addWidget(label)
+        layout.addWidget(input_line)
+
+        return layout

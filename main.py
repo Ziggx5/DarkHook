@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import QSharedMemory
-from python_modules.home_screen import DefaultScreen
+from python_modules.home_screen import DefaultPage
 import sys
 
 shared_memory = QSharedMemory("DarkHook")
@@ -10,7 +10,7 @@ def main():
         sys.exit(0)
 
     app = QApplication()
-    window = DefaultScreen()
+    window = DefaultPage()
     window.show()
     app.exec()
 
