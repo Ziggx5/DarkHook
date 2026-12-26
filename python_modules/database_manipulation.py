@@ -1,12 +1,9 @@
 import sqlite3
 import time
-from python_modules.darkhook import get_local_directory
-
-def get_database():
-    return f"{get_local_directory()}/database.db"
+from python_modules.darkhook import get_database_path
 
 def connect_db():
-    database = sqlite3.connect(get_database())
+    database = sqlite3.connect(get_database_path())
     database.execute("PRAGMA journal_mode=WAL")
 
     database.execute("""

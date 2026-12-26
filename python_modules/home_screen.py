@@ -1,8 +1,11 @@
+import os.path
 from PySide6.QtWidgets import *
-from PySide6.QtGui import Qt, QPixmap
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 from python_modules.database_manipulation import connect_db, add_event
 from python_modules.fake_http import run_server
 from python_modules.find_path import get_asset_path
+from python_modules.darkhook import get_database_path, get_database_size
 
 class DefaultPage(QWidget):
     def __init__(self):
@@ -255,8 +258,11 @@ class SettingsPage(QWidget):
     def __init__(self):
         super().__init__()
 
+        self.database_path = None
+
         layout = QGridLayout(self)
         self.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(15)
 
         label = QLabel("Settings")
         label.setStyleSheet("""
@@ -276,10 +282,10 @@ class SettingsPage(QWidget):
             }
         """)
 
-        database_path_input = QLineEdit("Database not found.")
-        database_path_input.setReadOnly(True)
-        database_path_input.setFixedWidth(260)
-        database_path_input.setStyleSheet("""
+        self.database_path_input = QLineEdit("Database not found.")
+        self.database_path_input.setReadOnly(True)
+        self.database_path_input.setFixedWidth(260)
+        self.database_path_input.setStyleSheet("""
             QLineEdit {
                 background-color: #0b0b0c;
                 border: 1px solid #26262a;
@@ -295,7 +301,7 @@ class SettingsPage(QWidget):
 
         database_path_layout = QHBoxLayout()
         database_path_layout.addWidget(database_path_label)
-        database_path_layout.addWidget(database_path_input)
+        database_path_layout.addWidget(self.database_path_input)
 
         storage_card.layout.addLayout(database_path_layout)
 
@@ -309,8 +315,8 @@ class SettingsPage(QWidget):
             }
         """)
 
-        database_size_value_label = QLabel("size")
-        database_size_value_label.setStyleSheet("""
+        self.database_size_value_label = QLabel("O B")
+        self.database_size_value_label.setStyleSheet("""
             QLabel {
                 font-size: 18px;
                 font-weight: 500;
@@ -318,11 +324,12 @@ class SettingsPage(QWidget):
         """)
 
         database_size_layout.addWidget(database_size_label)
-        database_size_layout.addWidget(database_size_value_label)
+        database_size_layout.addWidget(self.database_size_value_label)
 
         storage_card.layout.addLayout(database_size_layout)
 
         open_database_folder_button = QPushButton("Open database folder...")
+        open_database_folder_button.clicked.connect(lambda: self.open_folder())
         open_database_folder_button.setStyleSheet("""
             QPushButton {
                 background-color: #26262a;
@@ -343,6 +350,8 @@ class SettingsPage(QWidget):
         layout.addWidget(storage_card, 1, 1, 1, 1)
         layout.setRowStretch(2, 2)
 
+        self.check_database()
+
     def create_settings_card(self, title):
         card_layout = CardFrame()
 
@@ -356,6 +365,19 @@ class SettingsPage(QWidget):
 
         card_layout.layout.addWidget(label)
         return card_layout
+
+    def check_database(self):
+        database_path = get_database_path()
+        if os.path.exists(database_path):
+            self.set_database_size()
+            self.database_path_input.setText(database_path)
+            self.database_path = os.path.dirname(database_path)
+
+    def open_folder(self):
+        QDesktopServices.openUrl(QUrl.fromLocalFile(self.database_path))
+
+    def set_database_size(self):
+        self.database_size_value_label.setText(get_database_size())
 
 class ServicesPage(QWidget):
     def __init__(self):

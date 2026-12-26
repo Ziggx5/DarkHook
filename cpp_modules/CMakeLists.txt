@@ -1,4 +1,4 @@
 cmake_minimum_required(VERSION 3.15)
 project(darkhook)
 find_package(pybind11 REQUIRED)
-pybind11_add_module(darkhook local_directory.cpp)
+pybind11_add_module(darkhook paths.cpp)
