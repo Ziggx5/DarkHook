@@ -8,8 +8,6 @@ class DefaultPage(QWidget):
     def __init__(self):
         super().__init__()
 
-        #run_server()
-
         self.setObjectName("defaultscreen")
         self.setStyleSheet("""
             #defaultscreen {
@@ -93,9 +91,9 @@ class HomePage(QWidget):
         status_layout.addWidget(self.status_dot)
         status_layout.addWidget(self.status_label)
 
-        self.attacks_today_card = self.create_card("Attacks today", "0")
-        self.unique_ips_card = self.create_card("Unique IPs", "0")
-        self.active_services_card = self.create_card("Active services", "0")
+        self.attacks_today_card = self.create_home_card("Attacks today", "0")
+        self.unique_ips_card = self.create_home_card("Unique IPs", "0")
+        self.active_services_card = self.create_home_card("Active services", "0")
         self.table = EventTable()
 
         grid.addWidget(label, 0, 0, 1, 2)
@@ -106,18 +104,8 @@ class HomePage(QWidget):
         grid.addWidget(self.table, 2, 0, 1, 3)
         grid.setRowStretch(4, 1)
 
-    def create_card(self, title, value):
-        frame = QFrame()
-        frame.setObjectName("cardframe")
-        frame.setStyleSheet("""
-            #cardframe {
-                background-color: #141416;
-                border: 1px solid #26262a;
-                border-radius: 12px;
-            }
-        """)
-        layout = QVBoxLayout(frame)
-        layout.setContentsMargins(20, 16, 20, 16)
+    def create_home_card(self, title, value):
+        card = CardFrame()
 
         title_label = QLabel(title)
         title_label.setStyleSheet("""
@@ -129,10 +117,10 @@ class HomePage(QWidget):
         value_label = QLabel(value)
         value_label.setStyleSheet("font-size: 32px; font-weight: 600;")
 
-        layout.addWidget(title_label)
-        layout.addWidget(value_label)
+        card.layout.addWidget(title_label)
+        card.layout.addWidget(value_label)
 
-        return frame
+        return card
 
 class EventTable(QFrame):
     def __init__(self):
@@ -267,7 +255,7 @@ class SettingsPage(QWidget):
     def __init__(self):
         super().__init__()
 
-        layout = QVBoxLayout(self)
+        layout = QGridLayout(self)
         self.setContentsMargins(10, 10, 10, 10)
 
         label = QLabel("Settings")
@@ -278,8 +266,96 @@ class SettingsPage(QWidget):
             }
         """)
 
-        layout.addWidget(label)
-        layout.addStretch()
+        storage_card = self.create_settings_card("Storage")
+
+        database_path_label = QLabel("Database path:")
+        database_path_label.setStyleSheet("""
+            QLabel {
+                font-size: 18px;
+                font-weight: 400;
+            }
+        """)
+
+        database_path_input = QLineEdit("Database not found.")
+        database_path_input.setReadOnly(True)
+        database_path_input.setFixedWidth(260)
+        database_path_input.setStyleSheet("""
+            QLineEdit {
+                background-color: #0b0b0c;
+                border: 1px solid #26262a;
+                border-radius: 8px;
+                padding: 8px 10px;
+                color: #e8e8ea;
+            }
+
+            QLineEdit:focus {
+                border-color: #b4b4b8;
+            }
+        """)
+
+        database_path_layout = QHBoxLayout()
+        database_path_layout.addWidget(database_path_label)
+        database_path_layout.addWidget(database_path_input)
+
+        storage_card.layout.addLayout(database_path_layout)
+
+        database_size_layout = QHBoxLayout()
+
+        database_size_label = QLabel("Database size:")
+        database_size_label.setStyleSheet("""
+            QLabel {
+                font-size: 18px;
+                font-weight: 400;
+            }
+        """)
+
+        database_size_value_label = QLabel("size")
+        database_size_value_label.setStyleSheet("""
+            QLabel {
+                font-size: 18px;
+                font-weight: 500;
+            }
+        """)
+
+        database_size_layout.addWidget(database_size_label)
+        database_size_layout.addWidget(database_size_value_label)
+
+        storage_card.layout.addLayout(database_size_layout)
+
+        open_database_folder_button = QPushButton("Open database folder...")
+        open_database_folder_button.setStyleSheet("""
+            QPushButton {
+                background-color: #26262a;
+                color: white;
+                border: 1px solid transparent;
+                border-radius: 8px;
+                padding: 10px 14px;
+            }
+
+            QPushButton:hover {
+                background-color: #303034;
+            }
+        """)
+
+        storage_card.layout.addWidget(open_database_folder_button)
+
+        layout.addWidget(label, 0, 0, 1, 2)
+        layout.addWidget(storage_card, 1, 1, 1, 1)
+        layout.setRowStretch(2, 2)
+
+    def create_settings_card(self, title):
+        card_layout = CardFrame()
+
+        label = QLabel(title)
+        label.setStyleSheet("""
+            QLabel {
+                font-size: 18px;
+                font-weight: 600;
+            }
+        """)
+
+        card_layout.layout.addWidget(label)
+        return card_layout
 
 class ServicesPage(QWidget):
     def __init__(self):
@@ -297,10 +373,10 @@ class ServicesPage(QWidget):
             }
         """)
 
-        self.http_card = ServiceCard("HTTP", "8080", "testbanner")
-        self.ssh_card = ServiceCard("SSH", "2222", "testbanner")
-        self.ftp_card = ServiceCard("FTP", "2121", "testbanner")
-        self.telnet_card = ServiceCard("Telnet", "2323", "testbanner")
+        self.http_card = self.create_service_card("HTTP", "8080", "testbanner")
+        self.ssh_card = self.create_service_card("SSH", "2222", "testbanner")
+        self.ftp_card = self.create_service_card("FTP", "2121", "testbanner")
+        self.telnet_card = self.create_service_card("Telnet", "2323", "testbanner")
 
         layout.addWidget(label, 0, 0, 1, 4)
         layout.addWidget(self.http_card, 1, 0)
@@ -308,6 +384,106 @@ class ServicesPage(QWidget):
         layout.addWidget(self.ftp_card, 1, 2)
         layout.addWidget(self.telnet_card, 2, 0)
         layout.setRowStretch(4, 1)
+
+    def create_input(self, title, value):
+        layout = QVBoxLayout()
+
+        label = QLabel(title)
+        label.setStyleSheet("""
+            QLabel {
+                color: #9a9aa0;
+            }
+        """)
+
+        input_line = QLineEdit(value)
+        input_line.setStyleSheet("""
+            QLineEdit {
+                background-color: #0b0b0c;
+                border: 1px solid #26262a;
+                border-radius: 8px;
+                padding: 8px 10px;
+                color: #e8e8ea;
+            }
+
+            QLineEdit:focus {
+                border-color: #b4b4b8;
+            }
+        """)
+
+        layout.addWidget(label)
+        layout.addWidget(input_line)
+
+        return layout
+
+    def create_service_card(self, title, port, banner):
+        card_layout = CardFrame()
+
+        title_label = QLabel(title)
+        title_label.setStyleSheet("""
+                    QLabel {
+                        font-size: 18px;
+                        font-weight: 600;
+                    }
+                """)
+
+        status_dot = QLabel()
+        status_dot.setPixmap(
+            QPixmap(f"{get_asset_path()}/status_dot_stopped.png").scaled(11, 11, Qt.AspectRatioMode.KeepAspectRatio,
+                                                                         Qt.TransformationMode.SmoothTransformation))
+
+        status_label = QLabel("Status")
+        status_label.setStyleSheet("color: #9a9aa0;")
+
+        header_layout = QHBoxLayout()
+        header_layout.addWidget(title_label)
+        header_layout.addStretch()
+        header_layout.addWidget(status_dot, alignment=Qt.AlignmentFlag.AlignCenter)
+        header_layout.addWidget(status_label, alignment=Qt.AlignmentFlag.AlignCenter)
+
+        port_input = self.create_input("Port", port)
+        banner_input = self.create_input("Banner", banner)
+
+        connections_today = QLabel("Connections today")
+        connections_today.setStyleSheet("""
+                    QLabel {
+                        color: #9a9aa0;
+                    }
+                """)
+        last_connection_time = QLabel("Last:")
+        last_connection_time.setStyleSheet("""
+                    QLabel {
+                        color: #9a9aa0;
+                    }
+                """)
+
+        stats_layout = QHBoxLayout()
+
+        stats_layout.addWidget(connections_today)
+        stats_layout.addStretch()
+        stats_layout.addWidget(last_connection_time)
+
+        start_button = QPushButton("Start")
+        start_button.setStyleSheet("""
+                    QPushButton {
+                        background-color: #26262a;
+                        color: white;
+                        border: 1px solid transparent;
+                        border-radius: 8px;
+                        padding: 10px 14px;
+                    }
+
+                    QPushButton:hover {
+                        background-color: #303034;
+                    }
+                """)
+
+        card_layout.layout.addLayout(header_layout)
+        card_layout.layout.addLayout(port_input)
+        card_layout.layout.addLayout(banner_input)
+        card_layout.layout.addLayout(stats_layout)
+        card_layout.layout.addWidget(start_button)
+
+        return card_layout
 
 class SideBarButton(QPushButton):
     def __init__(self, name):
@@ -337,8 +513,8 @@ class SideBarButton(QPushButton):
             }
         """)
 
-class ServiceCard(QFrame):
-    def __init__(self, title, port, banner):
+class CardFrame(QFrame):
+    def __init__(self):
         super().__init__()
 
         self.setObjectName("service_card")
@@ -350,103 +526,6 @@ class ServiceCard(QFrame):
             }
         """)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 16)
-        layout.setSpacing(10)
-
-        title_label = QLabel(title)
-        title_label.setStyleSheet("""
-            QLabel {
-                font-size: 18px;
-                font-weight: 600;
-            }
-        """)
-
-        status_dot = QLabel()
-        status_dot.setPixmap(QPixmap(f"{get_asset_path()}/status_dot_stopped.png").scaled(11, 11, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
-
-        status_label = QLabel("Status")
-        status_label.setStyleSheet("color: #9a9aa0;")
-
-        header_layout = QHBoxLayout()
-        header_layout.addWidget(title_label)
-        header_layout.addStretch()
-        header_layout.addWidget(status_dot, alignment=Qt.AlignmentFlag.AlignCenter)
-        header_layout.addWidget(status_label, alignment=Qt.AlignmentFlag.AlignCenter)
-
-        self.port_input = self.create_input("Port", port)
-        self.banner_input = self.create_input("Banner", banner)
-
-        self.connections_today = QLabel("Connections today")
-        self.connections_today.setStyleSheet("""
-            QLabel {
-                color: #9a9aa0;
-            }
-        """)
-        self.last_connection_time = QLabel("Last:")
-        self.last_connection_time.setStyleSheet("""
-            QLabel {
-                color: #9a9aa0;
-            }
-        """)
-
-        stats_layout = QHBoxLayout()
-
-        stats_layout.addWidget(self.connections_today)
-        stats_layout.addStretch()
-        stats_layout.addWidget(self.last_connection_time)
-
-        self.start_button = QPushButton("Start")
-        self.start_button.setStyleSheet("""
-            QPushButton {
-                background-color: #26262a;
-                color: white;
-                border: 1px solid transparent;
-                border-radius: 8px;
-                padding: 10px 14px;
-            }
-            
-            QPushButton:hover {
-                background-color: #303034;
-            }
-            
-            QPushButton:focus {
-                border-color: #b4b4b8;
-            }
-        """)
-
-        layout.addLayout(header_layout)
-        layout.addLayout(self.port_input)
-        layout.addLayout(self.banner_input)
-        layout.addLayout(stats_layout)
-        layout.addWidget(self.start_button)
-
-    def create_input(self, title, value):
-        layout = QVBoxLayout()
-
-        label = QLabel(title)
-        label.setStyleSheet("""
-            QLabel {
-                color: #9a9aa0;
-            }
-        """)
-
-        input_line = QLineEdit(value)
-        input_line.setStyleSheet("""
-            QLineEdit {
-                background-color: #0b0b0c;
-                border: 1px solid #26262a;
-                border-radius: 8px;
-                padding: 8px 10px;
-                color: #e8e8ea;
-            }
-            
-            QLineEdit:focus {
-                border-color: #b4b4b8;
-            }
-        """)
-
-        layout.addWidget(label)
-        layout.addWidget(input_line)
-
-        return layout
+        self.layout = QVBoxLayout(self)
+        self.layout.setContentsMargins(20, 16, 20, 16)
+        self.layout.setSpacing(10)
