@@ -3,7 +3,7 @@ from PySide6.QtWidgets import *
 from PySide6.QtGui import *
 from PySide6.QtCore import *
 from python_modules.database_manipulation import connect_db, add_event
-from python_modules.fake_http import run_server
+from python_modules.fake_http import FakeHttp
 from python_modules.find_path import get_asset_path
 from python_modules.darkhook import get_database_path, get_database_size
 
@@ -383,6 +383,8 @@ class ServicesPage(QWidget):
     def __init__(self):
         super().__init__()
 
+        self.fake_http = FakeHttp()
+
         layout = QGridLayout(self)
         layout.setSpacing(15)
         self.setContentsMargins(10, 10, 10, 10)
@@ -395,10 +397,10 @@ class ServicesPage(QWidget):
             }
         """)
 
-        self.http_card = self.create_service_card("HTTP", "8080", "testbanner")
-        self.ssh_card = self.create_service_card("SSH", "2222", "testbanner")
-        self.ftp_card = self.create_service_card("FTP", "2121", "testbanner")
-        self.telnet_card = self.create_service_card("Telnet", "2323", "testbanner")
+        self.http_card = self.create_service_card("HTTP", "8080", "testbanner", self.button_clicked)
+        self.ssh_card = self.create_service_card("SSH", "2222", "testbanner", None)
+        self.ftp_card = self.create_service_card("FTP", "2121", "testbanner", None)
+        self.telnet_card = self.create_service_card("Telnet", "2323", "testbanner", None)
 
         layout.addWidget(label, 0, 0, 1, 4)
         layout.addWidget(self.http_card, 1, 0)
@@ -437,16 +439,16 @@ class ServicesPage(QWidget):
 
         return layout
 
-    def create_service_card(self, title, port, banner):
+    def create_service_card(self, title, port, banner, run_service):
         card_layout = CardFrame()
 
         title_label = QLabel(title)
         title_label.setStyleSheet("""
-                    QLabel {
-                        font-size: 18px;
-                        font-weight: 600;
-                    }
-                """)
+            QLabel {
+                font-size: 18px;
+                font-weight: 600;
+            }
+        """)
 
         status_dot = QLabel()
         status_dot.setPixmap(
@@ -467,16 +469,16 @@ class ServicesPage(QWidget):
 
         connections_today = QLabel("Connections today")
         connections_today.setStyleSheet("""
-                    QLabel {
-                        color: #9a9aa0;
-                    }
-                """)
+            QLabel {
+                color: #9a9aa0;
+            }
+        """)
         last_connection_time = QLabel("Last:")
         last_connection_time.setStyleSheet("""
-                    QLabel {
-                        color: #9a9aa0;
-                    }
-                """)
+            QLabel {
+                color: #9a9aa0;
+            }
+        """)
 
         stats_layout = QHBoxLayout()
 
@@ -484,20 +486,29 @@ class ServicesPage(QWidget):
         stats_layout.addStretch()
         stats_layout.addWidget(last_connection_time)
 
-        start_button = QPushButton("Start")
-        start_button.setStyleSheet("""
-                    QPushButton {
-                        background-color: #26262a;
-                        color: white;
-                        border: 1px solid transparent;
-                        border-radius: 8px;
-                        padding: 10px 14px;
-                    }
+        #--- delete IF when all services are available ---
+        if run_service:
+            start_button = QPushButton("Start")
+            start_button.setCheckable(True)
+            start_button.clicked.connect(run_service)
+        else:
+            start_button = QPushButton("Unavailable")
+            start_button.setCheckable(False)
+            start_button.setDisabled(True)
 
-                    QPushButton:hover {
-                        background-color: #303034;
-                    }
-                """)
+        start_button.setStyleSheet("""
+            QPushButton {
+                background-color: #26262a;
+                color: white;
+                border: 1px solid transparent;
+                border-radius: 8px;
+                padding: 10px 14px;
+            }
+
+            QPushButton:hover {
+                background-color: #303034;
+            }
+        """)
 
         card_layout.layout.addLayout(header_layout)
         card_layout.layout.addLayout(port_input)
@@ -506,6 +517,18 @@ class ServicesPage(QWidget):
         card_layout.layout.addWidget(start_button)
 
         return card_layout
+
+    def button_clicked(self, checked):
+        button = self.sender()
+        if checked:
+            button.setText("Stop")
+            self.fake_http.start_fake_http()
+        else:
+            button.setText("Start")
+            self.fake_http.stop_fake_http()
+
+        button.setDisabled(True)
+        QTimer.singleShot(3000, button, lambda: button.setDisabled(False))
 
 class SideBarButton(QPushButton):
     def __init__(self, name):
