@@ -2,7 +2,6 @@ import os.path
 from PySide6.QtWidgets import *
 from PySide6.QtGui import *
 from PySide6.QtCore import *
-from python_modules.database_manipulation import connect_db, add_event
 from python_modules.fake_http import FakeHttp
 from python_modules.find_path import get_asset_path
 from python_modules.darkhook import get_database_path, get_database_size
@@ -84,23 +83,13 @@ class HomePage(QWidget):
                 font-weight: 600;
             }
         """)
-        self.status_dot = QLabel("Status dot")
-        self.status_label = QLabel("Stopped")
-        self.status_label.setStyleSheet("color: #9a9aa0;")
-
-        status_layout = QHBoxLayout()
-
-        status_layout.addStretch()
-        status_layout.addWidget(self.status_dot)
-        status_layout.addWidget(self.status_label)
 
         self.attacks_today_card = self.create_home_card("Attacks today", "0")
         self.unique_ips_card = self.create_home_card("Unique IPs", "0")
         self.active_services_card = self.create_home_card("Active services", "0")
         self.table = EventTable()
 
-        grid.addWidget(label, 0, 0, 1, 2)
-        grid.addLayout(status_layout, 0, 0, 1, 3)
+        grid.addWidget(label, 0, 0, 1, 3)
         grid.addWidget(self.attacks_today_card, 1, 0)
         grid.addWidget(self.unique_ips_card, 1, 1)
         grid.addWidget(self.active_services_card, 1, 2)
@@ -458,6 +447,9 @@ class ServicesPage(QWidget):
         status_label = QLabel("Status")
         status_label.setStyleSheet("color: #9a9aa0;")
 
+        card_layout.status_dot = status_dot
+        card_layout.status_label = status_label
+
         header_layout = QHBoxLayout()
         header_layout.addWidget(title_label)
         header_layout.addStretch()
@@ -520,12 +512,22 @@ class ServicesPage(QWidget):
 
     def button_clicked(self, checked):
         button = self.sender()
+        card = button.parentWidget()
+
         if checked:
             button.setText("Stop")
             self.fake_http.start_fake_http()
+            card.status_label.setText("Running")
+            card.status_dot.setPixmap(
+                QPixmap(f"{get_asset_path()}/status_dot_running.png").scaled(11, 11, Qt.AspectRatioMode.KeepAspectRatio,
+                                                                             Qt.TransformationMode.SmoothTransformation))
+
         else:
             button.setText("Start")
             self.fake_http.stop_fake_http()
+            card.status_label.setText("Stopped")
+            card.status_dot.setPixmap(QPixmap(f"{get_asset_path()}/status_dot_stopped.png").scaled(11, 11, Qt.AspectRatioMode.KeepAspectRatio,
+                                                                                                   Qt.TransformationMode.SmoothTransformation))
 
         button.setDisabled(True)
         QTimer.singleShot(3000, button, lambda: button.setDisabled(False))

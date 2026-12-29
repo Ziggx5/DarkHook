@@ -13,8 +13,6 @@ def connect_db():
             ip TEXT NOT NULL,
             service TEXT NOT NULL,
             port INTEGER NOT NULL,
-            username TEXT,
-            password TEXT,
             data TEXT
         )
     """)
@@ -32,11 +30,11 @@ def connect_db():
 
     return database
 
-def add_event(database, ip, service, port, username = None, password = None, data = None):
+def add_event(database, ip, service, port, data = None):
     database.execute(
-        "INSERT INTO events(time, ip, service, port, username, password, data)"
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
-    (time.time(), ip, service, port, username, password, data)
+        "INSERT INTO events(time, ip, service, port, data)"
+        "VALUES (?, ?, ?, ?, ?)",
+    (time.time(), ip, service, port, data)
     )
 
     database.commit()

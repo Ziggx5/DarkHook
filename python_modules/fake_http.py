@@ -1,18 +1,21 @@
 import asyncio
 import threading
+from python_modules.database_manipulation import connect_db, add_event
 
 class FakeHttp:
     def __init__(self):
-
         self.loop = None
         self.stop_event = None
         self.thread = None
         self.ready = threading.Event()
+        self.database = None
 
     async def handle_client(self, reader, writer):
         try:
             ip = writer.get_extra_info('peername')[0]
-            print(ip)
+            data = await asyncio.wait_for(reader.read(1024), timeout=3)
+
+            add_event(self.database, ip, "HTTP", "8080", data)
         finally:
             writer.close()
             await writer.wait_closed()
@@ -20,12 +23,14 @@ class FakeHttp:
     async def fake_http(self):
         self.loop = asyncio.get_event_loop()
         self.stop_event = asyncio.Event()
+        self.database = connect_db()
 
         try:
             server = await asyncio.start_server(self.handle_client, "127.0.0.1", 8080)
         except OSError as e:
             print(e)
             self.ready.set()
+            self.database.close()
             return
 
         self.ready.set()
@@ -33,7 +38,9 @@ class FakeHttp:
 
         async with server:
             await self.stop_event.wait()
+
         print("server stopped")
+        self.database.close()
 
     def start_fake_http(self):
         if self.thread is not None and self.thread.is_alive():
