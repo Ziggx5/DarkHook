@@ -13,7 +13,11 @@ class FakeHttp:
     async def handle_client(self, reader, writer):
         try:
             ip = writer.get_extra_info('peername')[0]
-            data = await asyncio.wait_for(reader.read(1024), timeout=3)
+
+            try:
+                data = await asyncio.wait_for(reader.read(1024), timeout=3)
+            except asyncio.TimeoutError:
+                data = b""
 
             add_event(self.database, ip, "HTTP", "8080", data)
         finally:

@@ -1,5 +1,5 @@
 import sqlite3
-import time
+import datetime
 from python_modules.darkhook import get_database_path
 
 def connect_db():
@@ -9,7 +9,7 @@ def connect_db():
     database.execute("""
         CREATE TABLE IF NOT EXISTS events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            time REAL NOT NULL,
+            time TEXT NOT NULL,
             ip TEXT NOT NULL,
             service TEXT NOT NULL,
             port INTEGER NOT NULL,
@@ -20,7 +20,7 @@ def connect_db():
     database.execute("""
         CREATE TABLE IF NOT EXISTS status (
             id INTEGER PRIMARY KEY CHECK (id = 1),
-            heartbeat REAL
+            heartbeat TEXT
         )
     """)
 
@@ -34,17 +34,28 @@ def add_event(database, ip, service, port, data = None):
     database.execute(
         "INSERT INTO events(time, ip, service, port, data)"
         "VALUES (?, ?, ?, ?, ?)",
-    (time.time(), ip, service, port, data)
+    (create_timestamp(), ip, service, port, data)
     )
 
     database.commit()
 
     print("event added")
 
+
 def heartbeat(database):
     database.execute(
         "INSERT INTO status (id, heartbeat) VALUES (1, ?)"
         "ON CONFLICT (id) DO UPDATE SET heartbeat = excluded.heartbeat",
-        (time.time(),),
+        (create_timestamp(),),
     )
     database.commit()
+
+def create_timestamp():
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+def load_event():
+    database = connect_db()
+
+    result = database.execute("SELECT * FROM events")
+
+    return result.fetchall()

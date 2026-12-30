@@ -4,6 +4,7 @@ from PySide6.QtGui import *
 from PySide6.QtCore import *
 from python_modules.fake_http import FakeHttp
 from python_modules.find_path import get_asset_path
+from python_modules.database_manipulation import load_event
 from python_modules.darkhook import get_database_path, get_database_size
 
 class DefaultPage(QWidget):
@@ -87,7 +88,7 @@ class HomePage(QWidget):
         self.attacks_today_card = self.create_home_card("Attacks today", "0")
         self.unique_ips_card = self.create_home_card("Unique IPs", "0")
         self.active_services_card = self.create_home_card("Active services", "0")
-        self.table = EventTable()
+        self.table = EventTable(True)
 
         grid.addWidget(label, 0, 0, 1, 3)
         grid.addWidget(self.attacks_today_card, 1, 0)
@@ -115,7 +116,7 @@ class HomePage(QWidget):
         return card
 
 class EventTable(QFrame):
-    def __init__(self):
+    def __init__(self, header = None):
         super().__init__()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 16, 20, 16)
@@ -130,13 +131,16 @@ class EventTable(QFrame):
             }
         """)
 
-        label = QLabel("Latest events")
-        label.setStyleSheet("""
-            QLabel {
-                font-size: 16px;
-                font-weight: 600;
-            }
-        """)
+        if header:
+            label = QLabel("Latest events")
+            label.setStyleSheet("""
+                QLabel {
+                    font-size: 16px;
+                    font-weight: 600;
+                }
+            """)
+
+            layout.addWidget(label)
 
         self.table = QTableWidget()
         self.table.setColumnCount(4)
@@ -144,7 +148,8 @@ class EventTable(QFrame):
         self.table.setShowGrid(False)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
-        self.table.setRowCount(8)
+        self.table.setRowCount(10)
+        self.table.verticalHeader().setDefaultSectionSize(40)
         self.table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.table.verticalHeader().hide()
         self.table.setStyleSheet("""
@@ -191,7 +196,6 @@ class EventTable(QFrame):
                 color: #9a9aa0;
                 border: none;
                 border-bottom: 1px solid #26262a;
-                border-top: 1px solid #26262a;
                 padding: 8px;
                 font-weight: 600;
             }          
@@ -199,20 +203,23 @@ class EventTable(QFrame):
         header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
-        self.table.setItem(0, 0, QTableWidgetItem("13:23:02"))
-        self.table.setItem(0, 1, QTableWidgetItem("203.0.133.23"))
-        self.table.setItem(0, 2, QTableWidgetItem("http"))
-        self.table.setItem(0, 3, QTableWidgetItem("GET /.env"))
-
-        layout.addWidget(label)
         layout.addWidget(self.table)
+
+    def fill_table(self, event_list):
+        print(event_list)
+        for row, event in enumerate(event_list):
+            self.table.setItem(row, 0, QTableWidgetItem(event[1]))
+            self.table.setItem(row, 1, QTableWidgetItem(event[2]))
+            self.table.setItem(row, 2, QTableWidgetItem(event[3]))
+            self.table.setItem(row, 3, QTableWidgetItem(str(event[5])))
 
 class LiveLogsPage(QWidget):
     def __init__(self):
         super().__init__()
 
-        layout = QVBoxLayout(self)
+        layout = QGridLayout(self)
         self.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(15)
 
         label = QLabel("Live Logs")
         label.setStyleSheet("""
@@ -222,8 +229,61 @@ class LiveLogsPage(QWidget):
             }
         """)
 
-        layout.addWidget(label)
-        layout.addStretch()
+        search_input = QLineEdit()
+        search_input.setPlaceholderText("Search...")
+        search_input.setStyleSheet("""
+            QLineEdit {
+                background-color: #141416;
+                border: 1px solid #26262a;
+                border-radius: 8px;
+                padding: 10px 12px;
+                color: #e8e8ea;
+            }
+                
+            QLineEdit:focus {
+                border-color: #b4b4b8;
+            }
+        """)
+
+        service_filter = QComboBox()
+        service_filter.addItems(["All services", "SSH", "HTTP", "FTP", "Telnet"])
+        service_filter.setStyleSheet("""
+            QComboBox {
+                background-color: #141416;
+                border: 1px solid #26262a;
+                border-radius: 8px;
+                padding: 10px 12px;
+                color: #e8e8ea; 
+            }
+            
+            QComboBox:focus {
+               border-color: #b4b4b8;
+            } 
+        """)
+
+        export_button = QPushButton("Export")
+        export_button.setStyleSheet("""
+            QPushButton {
+                background-color: #26262a;
+                color: white;
+                border: 1px solid transparent;
+                border-radius: 8px;
+                padding: 10px 16px;
+            }
+            
+            QPushButton:hover {
+                background-color: #303034;
+            }
+        """)
+
+        events_table = EventTable()
+        events_table.fill_table(load_event())
+
+        layout.addWidget(label, 0, 0)
+        layout.addWidget(search_input, 1, 0)
+        layout.addWidget(service_filter, 1, 1)
+        layout.addWidget(export_button, 1, 2)
+        layout.addWidget(events_table, 2, 0, 1, 3)
 
 class AttackersPage(QWidget):
     def __init__(self):
