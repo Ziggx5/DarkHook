@@ -89,6 +89,7 @@ class HomePage(QWidget):
         self.unique_ips_card = self.create_home_card("Unique IPs", "0")
         self.active_services_card = self.create_home_card("Active services", "0")
         self.table = EventTable(True)
+        self.table.fill_table(load_event())
 
         grid.addWidget(label, 0, 0, 1, 3)
         grid.addWidget(self.attacks_today_card, 1, 0)
@@ -118,6 +119,9 @@ class HomePage(QWidget):
 class EventTable(QFrame):
     def __init__(self, header = None):
         super().__init__()
+
+        self.current_page = 0
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 16, 20, 16)
 
@@ -148,7 +152,6 @@ class EventTable(QFrame):
         self.table.setShowGrid(False)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
-        self.table.setRowCount(10)
         self.table.verticalHeader().setDefaultSectionSize(40)
         self.table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.table.verticalHeader().hide()
@@ -185,8 +188,8 @@ class EventTable(QFrame):
             }
         """)
 
-        header = self.table.horizontalHeader()
-        header.setStyleSheet("""
+        horizontal_header = self.table.horizontalHeader()
+        horizontal_header.setStyleSheet("""
             QHeaderView {
                 background-color: #141416;
             }
@@ -200,18 +203,92 @@ class EventTable(QFrame):
                 font-weight: 600;
             }          
         """)
-        header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        horizontal_header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        horizontal_header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
         layout.addWidget(self.table)
 
+        if not header:
+            prev_button = QPushButton("←")
+            prev_button.setFixedSize(50, 30)
+            prev_button.setCursor(Qt.CursorShape.PointingHandCursor)
+            prev_button.setStyleSheet("""
+                QPushButton {
+                    background-color: #26262a;
+                    color: white;
+                    border: 1px solid transparent;
+                    border-radius: 8px;
+                    font-size: 16px;
+                }
+                
+                QPushButton:hover {
+                    background-color: #303034;
+                    border-color: #b4b4b8;
+                }
+                
+                QPushButton:pressed {
+                    background-color: #1c1c1f;
+                }
+            """)
+            prev_button.clicked.connect(self.prev_page)
+
+            next_button = QPushButton("→")
+            next_button.setFixedSize(50, 30)
+            next_button.setCursor(Qt.CursorShape.PointingHandCursor)
+            next_button.setStyleSheet("""
+                QPushButton {
+                    background-color: #26262a;
+                    color: white;
+                    border: 1px solid transparent;
+                    border-radius: 8px;
+                    font-size: 16px;
+                }
+
+                QPushButton:hover {
+                    background-color: #303034;
+                    border-color: #b4b4b8;
+                }
+
+                QPushButton:pressed {
+                    background-color: #1c1c1f;
+                }
+            """)
+            next_button.clicked.connect(self.next_page)
+
+            self.page_label = QLabel("Page 1")
+            self.page_label.setStyleSheet("color: #9a9aa0;")
+
+            pager_layout = QHBoxLayout()
+
+            pager_layout.addWidget(prev_button)
+            pager_layout.addSpacing(10)
+            pager_layout.addWidget(next_button)
+            pager_layout.addSpacing(10)
+            pager_layout.addWidget(self.page_label)
+            pager_layout.addStretch()
+
+            layout.addLayout(pager_layout)
+
     def fill_table(self, event_list):
-        print(event_list)
+        self.table.setRowCount(len(event_list))
+
         for row, event in enumerate(event_list):
             self.table.setItem(row, 0, QTableWidgetItem(event[1]))
             self.table.setItem(row, 1, QTableWidgetItem(event[2]))
             self.table.setItem(row, 2, QTableWidgetItem(event[3]))
             self.table.setItem(row, 3, QTableWidgetItem(str(event[5])))
+
+    # --- add page cant go below 1, update sql if there is one more row, disable page buttons
+
+    def next_page(self):
+        self.current_page += 1
+        event_list = load_event(self.current_page * 10)
+        self.fill_table(event_list)
+
+    def prev_page(self):
+        self.current_page -= 1
+        event_list = load_event(self.current_page * 10)
+        self.fill_table(event_list)
 
 class LiveLogsPage(QWidget):
     def __init__(self):

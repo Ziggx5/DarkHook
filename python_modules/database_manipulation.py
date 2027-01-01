@@ -26,8 +26,6 @@ def connect_db():
 
     database.commit()
 
-    print("connected")
-
     return database
 
 def add_event(database, ip, service, port, data = None):
@@ -38,9 +36,6 @@ def add_event(database, ip, service, port, data = None):
     )
 
     database.commit()
-
-    print("event added")
-
 
 def heartbeat(database):
     database.execute(
@@ -53,9 +48,13 @@ def heartbeat(database):
 def create_timestamp():
     return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-def load_event():
+def load_event(offset=0):
     database = connect_db()
 
-    result = database.execute("SELECT * FROM events")
+    result = database.execute(
+        "SELECT * FROM events ORDER BY id DESC LIMIT ? OFFSET ?",
+        (10, offset),).fetchall()
 
-    return result.fetchall()
+    database.close()
+
+    return result
