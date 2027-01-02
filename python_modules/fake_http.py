@@ -3,12 +3,13 @@ import threading
 from python_modules.database_manipulation import connect_db, add_event
 
 class FakeHttp:
-    def __init__(self):
+    def __init__(self, notifier):
         self.loop = None
         self.stop_event = None
         self.thread = None
         self.ready = threading.Event()
         self.database = None
+        self.notifier = notifier
 
     async def handle_client(self, reader, writer):
         try:
@@ -20,6 +21,7 @@ class FakeHttp:
                 data = b""
 
             add_event(self.database, ip, "HTTP", "8080", data)
+            self.notifier.new_event_signal.emit()
         finally:
             writer.close()
             await writer.wait_closed()

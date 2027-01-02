@@ -6,10 +6,14 @@ from python_modules.fake_http import FakeHttp
 from python_modules.find_path import get_asset_path
 from python_modules.database_manipulation import load_event
 from python_modules.darkhook import get_database_path, get_database_size
+from python_modules.notifier import Notifier
 
 class DefaultPage(QWidget):
     def __init__(self):
         super().__init__()
+
+        self.notifier = Notifier()
+        self.notifier.new_event_signal.connect(self.update_tables)
 
         self.setObjectName("defaultscreen")
         self.setStyleSheet("""
@@ -27,11 +31,18 @@ class DefaultPage(QWidget):
         self.setWindowTitle("DarkHook")
 
         self.pages = QStackedWidget()
-        self.pages.addWidget(HomePage())
-        self.pages.addWidget(LiveLogsPage())
-        self.pages.addWidget(AttackersPage())
-        self.pages.addWidget(ServicesPage())
-        self.pages.addWidget(SettingsPage())
+
+        self.home_page = HomePage()
+        self.logs_page = LogsPage()
+        self.attackers_page = AttackersPage()
+        self.services_page = ServicesPage(self.notifier)
+        self.settings_page = SettingsPage()
+
+        self.pages.addWidget(self.home_page)
+        self.pages.addWidget(self.logs_page)
+        self.pages.addWidget(self.attackers_page)
+        self.pages.addWidget(self.services_page)
+        self.pages.addWidget(self.settings_page)
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
@@ -47,7 +58,7 @@ class DefaultPage(QWidget):
         sidebar_layout.setSpacing(5)
 
         self.home_button = SideBarButton("Home")
-        self.live_logs_button = SideBarButton("Live Logs")
+        self.logs_button = SideBarButton("Logs")
         self.attackers_button = SideBarButton("Attackers")
         self.services_button = SideBarButton("Services")
         self.settings_button = SideBarButton("Settings")
@@ -55,7 +66,7 @@ class DefaultPage(QWidget):
         self.sidebar_buttons = QButtonGroup(self)
         self.sidebar_buttons.setExclusive(True)
 
-        buttons = (self.home_button, self.live_logs_button, self.attackers_button,self.services_button, self.settings_button)
+        buttons = (self.home_button, self.logs_button, self.attackers_button,self.services_button, self.settings_button)
 
         for index, button in enumerate(buttons):
             self.sidebar_buttons.addButton(button, index)
@@ -68,6 +79,11 @@ class DefaultPage(QWidget):
 
         layout.addWidget(sidebar)
         layout.addWidget(self.pages, 1)
+
+    def update_tables(self):
+        self.home_page.table.fill_table(load_event())
+        self.logs_page.logs_table.fill_table(load_event())
+        print("yes")
 
 class HomePage(QWidget):
     def __init__(self):
@@ -85,18 +101,22 @@ class HomePage(QWidget):
             }
         """)
 
+        self.total_attacks_card = self.create_home_card("Total Attacks", "0")
         self.attacks_today_card = self.create_home_card("Attacks today", "0")
         self.unique_ips_card = self.create_home_card("Unique IPs", "0")
-        self.active_services_card = self.create_home_card("Active services", "0")
+        self.active_services_card = self.create_home_card("Active services", "0/4")
+        self.last_attack_time_card = self.create_home_card("Last attack", "00:00:00")
+
         self.table = EventTable(True)
         self.table.fill_table(load_event())
 
         grid.addWidget(label, 0, 0, 1, 3)
-        grid.addWidget(self.attacks_today_card, 1, 0)
-        grid.addWidget(self.unique_ips_card, 1, 1)
-        grid.addWidget(self.active_services_card, 1, 2)
-        grid.addWidget(self.table, 2, 0, 1, 3)
-        grid.setRowStretch(4, 1)
+        grid.addWidget(self.total_attacks_card, 1, 0)
+        grid.addWidget(self.attacks_today_card, 1, 1)
+        grid.addWidget(self.last_attack_time_card, 1, 2)
+        grid.addWidget(self.unique_ips_card, 1, 3)
+        grid.addWidget(self.active_services_card, 1, 4)
+        grid.addWidget(self.table, 2, 0, 1, 5)
 
     def create_home_card(self, title, value):
         card = CardFrame()
@@ -290,7 +310,7 @@ class EventTable(QFrame):
         event_list = load_event(self.current_page * 10)
         self.fill_table(event_list)
 
-class LiveLogsPage(QWidget):
+class LogsPage(QWidget):
     def __init__(self):
         super().__init__()
 
@@ -298,7 +318,7 @@ class LiveLogsPage(QWidget):
         self.setContentsMargins(10, 10, 10, 10)
         layout.setSpacing(15)
 
-        label = QLabel("Live Logs")
+        label = QLabel("Logs")
         label.setStyleSheet("""
             QLabel {
                 font-size: 28px;
@@ -353,14 +373,14 @@ class LiveLogsPage(QWidget):
             }
         """)
 
-        events_table = EventTable()
-        events_table.fill_table(load_event())
+        self.logs_table = EventTable()
+        self.logs_table.fill_table(load_event())
 
         layout.addWidget(label, 0, 0)
         layout.addWidget(search_input, 1, 0)
         layout.addWidget(service_filter, 1, 1)
         layout.addWidget(export_button, 1, 2)
-        layout.addWidget(events_table, 2, 0, 1, 3)
+        layout.addWidget(self.logs_table, 2, 0, 1, 3)
 
 class AttackersPage(QWidget):
     def __init__(self):
@@ -506,10 +526,12 @@ class SettingsPage(QWidget):
         self.database_size_value_label.setText(get_database_size())
 
 class ServicesPage(QWidget):
-    def __init__(self):
+    def __init__(self, notifier):
         super().__init__()
 
-        self.fake_http = FakeHttp()
+        self.notifier = notifier
+
+        self.fake_http = FakeHttp(self.notifier)
 
         layout = QGridLayout(self)
         layout.setSpacing(15)
